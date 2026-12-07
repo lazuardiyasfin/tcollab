@@ -11,7 +11,7 @@ on:
 
 jobs:
   sonarqube:
-    name: SonarQube
+    name: Build & SonarQube Scan (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
