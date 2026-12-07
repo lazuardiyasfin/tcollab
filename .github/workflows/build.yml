@@ -29,6 +29,9 @@ jobs:
           version: 12
           runtime: node@${{ matrix.node-version }}
           cache: true
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
       - name: Install & test backend
         working-directory: ./backend
         run: |
