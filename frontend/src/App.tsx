@@ -12,19 +12,19 @@ function App() {
   const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
+    async function loadUsers() {
+      try {
+        const response = await fetch(`${config.api.baseUrl}/users`);
+        if (!response.ok) throw new Error("Failed to fetch users");
+        const data = await response.json();
+        setUsers(data);
+      } catch (error) {
+        console.log(error);
+      }
+    }
+
     loadUsers();
   }, []);
-
-  async function loadUsers() {
-    try {
-      const response = await fetch(`${config.api.baseUrl}/users`);
-      if (!response.ok) throw new Error("Failed to fetch users");
-      const data = await response.json();
-      setUsers(data);
-    } catch (error) {
-      console.log(error);
-    }
-  }
 
   return (
     <>
