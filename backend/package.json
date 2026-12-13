@@ -21,9 +21,11 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:up": "docker compose up -d",
-    "db:push": "drizzle-kit push",
     "db:down": "docker compose down",
-    "db:reset": "docker compose down -v && docker compose up -d --wait && pnpm db:push"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:reset": "docker compose down -v && docker compose up -d --wait && pnpm db:migrate"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
