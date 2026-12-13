@@ -13,9 +13,9 @@ erDiagram
     users ||--|| profiles : has
     users {
         int id PK "Generated as identity"
-        text username UK
         varchar(320) email UK
         text password_hash
+        text? refresh_token
         timestamptz created_at
         timestamptz updated_at
     }

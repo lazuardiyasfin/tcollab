@@ -1,0 +1,84 @@
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { users, profiles } from '../db/schema.js';
+import { eq } from 'drizzle-orm';
+import { UserResponseDto } from './dto/user-response.dto.js';
+
+@Injectable()
+export class UsersService {
+    constructor(
+        @InjectDrizzle()
+        private readonly db: NodePgDatabase,
+    ) { }
+
+    async create(data: {
+        email: string,
+        passwordHash: string,
+        fullName: string,
+    }): Promise<UserResponseDto> {
+        return await this.db.transaction(async (tx) => {
+            const [newUser] = await tx
+                .insert(users)
+                .values({
+                    email: data.email,
+                    passwordHash: data.passwordHash,
+                })
+                .returning();
+
+            const [newProfile] = await tx
+                .insert(profiles)
+                .values({
+                    userId: newUser.id,
+                    fullName: data.fullName,
+                })
+                .returning();
+
+            return {
+                id: newUser.id,
+                email: newUser.email,
+                fullName: newProfile.fullName,
+            };
+        });
+    }
+
+    async findRawByEmail(email: string) {
+        const [row] = await this.db
+            .select({
+                id: users.id,
+                email: users.email,
+                passwordHash: users.passwordHash,
+                refreshTokenHash: users.refreshTokenHash,
+                fullName: profiles.fullName,
+            })
+            .from(users)
+            .innerJoin(profiles, eq(profiles.userId, users.id))
+            .where(eq(users.email, email));
+        return row;
+    }
+
+    async findRawById(id: number) {
+        const [row] = await this.db
+            .select({
+                id: users.id,
+                email: users.email,
+                passwordHash: users.passwordHash,
+                refreshTokenHash: users.refreshTokenHash,
+                fullName: profiles.fullName,
+            })
+            .from(users)
+            .innerJoin(profiles, eq(profiles.userId, users.id))
+            .where(eq(users.id, id));
+        return row;
+    }
+
+    async updateRefreshToken(
+        userId: number,
+        refreshTokenHash: string | null,
+    ): Promise<void> {
+        await this.db
+            .update(users)
+            .set({ refreshTokenHash })
+            .where(eq(users.id, userId));
+    }
+}

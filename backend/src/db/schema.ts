@@ -11,9 +11,9 @@ const timestamps = {
 
 export const users = pgTable('users', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-  username: text('username').notNull().unique(),
   email: varchar('email', { length: 320 }).notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  refreshTokenHash: text('refresh_token_hash'),
   ...timestamps,
 });
 
