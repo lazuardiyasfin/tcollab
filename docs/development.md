@@ -30,12 +30,12 @@ cp ./frontend/.env.example .env
 
 ### Running the project
 
-Start the PostgreSQL docker instance by the `compose.yaml` in backend directory, then push the database schema using these commands:
+Start the PostgreSQL docker instance by the `compose.yaml` in backend directory, then migrate the database schema using these commands:
 
 ```bash
 cd backend
 pnpm db:up
-pnpm db:push
+pnpm db:migrate
 ```
 
 After that, run a backend app with this command. Ensure current directory in `/backend`.

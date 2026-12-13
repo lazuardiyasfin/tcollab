@@ -39,11 +39,11 @@ A centralized team recruitment and collaboration platform that helps students fi
     cd backend && pnpm install
     cd ../frontend && pnpm install
     ```
-3. **Ensure Docker Engine (or Docker Desktop) is running**. Then start the db instance and push database schema:
+3. **Ensure Docker Engine (or Docker Desktop) is running**. Then start the db instance and migrate database schema:
     ```bash
     cd ../backend
     pnpm db:up
-    pnpm db:push
+    pnpm db:migrate
     ```
 4. Still in the backend directory, start backend server:
     ```bash

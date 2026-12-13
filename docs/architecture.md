@@ -10,7 +10,7 @@ erDiagram
     users ||--o{ applications : makes
     users ||--o{ recruitments : creates
     users ||--o{ notifications : receives
-    users ||--o| profiles : has
+    users ||--|| profiles : has
     users {
         int id PK "Generated as identity"
         text username UK
@@ -23,12 +23,13 @@ erDiagram
     profiles {
         int user_id PK, FK
         text full_name
-        text? profile_picture_uri
+        text? profile_picture_path
         text? bio
         varchar(25)? phone_number 
         text[] skills "Default []"
         jsonb social_links "Default {}"
         boolean is_open_to_team "Default false"
+        timestamptz created_at
         timestamptz updated_at
     }
 
@@ -36,10 +37,10 @@ erDiagram
         int id PK
         int applicant_id FK "UK with recruitment_id"
         int recruitment_id FK "UK with applicant_id"
-        text resume_uri
+        text resume_path
         text? note
         text applied_role
-        application_status status "PENDING, ACCEPTED, REJECTED"
+        application_status status "pending, accepted, rejected"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -48,9 +49,9 @@ erDiagram
     recruitments {
         int id PK
         int creator_id FK
-        text name
+        text title
         text description
-        recruitment_status status "OPEN, CLOSED"
+        recruitment_status status "open, closed"
         text[] tags "Default []"
         text[] required_roles "Default []"
         timestamptz created_at
@@ -61,12 +62,12 @@ erDiagram
         int id PK
         int user_id FK
         notification_event_type event_type 
-        "NEW_APPLICATION, 
-        APPLICATION_STATUS_UPDATED"
+        "new_application, 
+        application_status_changed"
         jsonb payload
-        boolean is_read "Default false"
-        timestamptz? email_sent_at
         timestamptz created_at
+        timestamptz? email_sent_at
+        timestamptz? read_at
     }
 ```
 
