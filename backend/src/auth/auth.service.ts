@@ -2,7 +2,7 @@ import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import bcrypt from 'bcryptjs';
-import jwtConfig from '../config/jwt.config.js';
+import jwtConfig from './config/jwt.config.js';
 import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -23,13 +23,7 @@ export class AuthService {
 
     private async generateTokens(userId: number, email: string) {
         const [access, refresh] = await Promise.all([
-            this.jwtService.signAsync<AccessTokenPayload>(
-                { sub: userId, email },
-                {
-                    secret: this.jwtConfiguration.accessSecret,
-                    expiresIn: this.jwtConfiguration.accessExpiresIn,
-                },
-            ),
+            this.jwtService.signAsync<AccessTokenPayload>({ sub: userId, email }),
             this.jwtService.signAsync<RefreshTokenPayload>(
                 { sub: userId, jti: randomUUID() },
                 {

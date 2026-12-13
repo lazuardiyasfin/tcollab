@@ -14,6 +14,7 @@ async function bootstrap() {
     .setTitle('tcollab API')
     .setDescription('REST API documentation for tcollab')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, documentFactory);
