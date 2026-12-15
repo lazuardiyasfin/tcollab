@@ -38,6 +38,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run lint
           pnpm run test:cov
+          pnpm run test:e2e
       - name: Install & build frontend
         working-directory: ./frontend
         run: |
