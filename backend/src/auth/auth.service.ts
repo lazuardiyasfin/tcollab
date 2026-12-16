@@ -30,7 +30,7 @@ export class AuthService {
             ),
         ]);
 
-        return { access, refresh };        
+        return { access, refresh };
     }
 
     private hashToken(token: string): string {
@@ -52,21 +52,6 @@ export class AuthService {
         await this.usersService.updateRefreshToken(userId, refreshTokenHash);
     }
 
-    private buildAuthResponse(
-        tokens: { access: string; refresh: string},
-        user: { id: number; email: string; fullName: string },
-    ) {
-        return { 
-            accessToken: tokens.access,
-            refreshToken: tokens.refresh,
-            user: {
-                id: user.id,
-                email: user.email,
-                fullName: user.fullName,
-            },
-        };
-    }
-
     async register(data: RegisterDto) {
         const passwordHash = await bcrypt.hash(data.password, 10);
 
@@ -74,12 +59,15 @@ export class AuthService {
             email: data.email,
             passwordHash,
             fullName: data.fullName,
-        }); 
+        });
 
         const tokens = await this.generateTokens(user.id, user.email);
         await this.updateRefreshToken(user.id, tokens.refresh);
 
-        return this.buildAuthResponse(tokens, user);
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
     async login(data: LoginDto) {
@@ -91,8 +79,11 @@ export class AuthService {
 
         const tokens = await this.generateTokens(rawUser.id, rawUser.email);
         await this.updateRefreshToken(rawUser.id, tokens.refresh);
-        
-        return this.buildAuthResponse(tokens, rawUser);
+
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
     async refreshTokens(refreshToken: string) {
@@ -121,7 +112,10 @@ export class AuthService {
         const tokens = await this.generateTokens(rawUser.id, rawUser.email);
         await this.updateRefreshToken(rawUser.id, tokens.refresh);
 
-        return this.buildAuthResponse(tokens, rawUser);
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
     async logout(userId: number) {

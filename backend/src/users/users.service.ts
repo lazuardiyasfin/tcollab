@@ -27,18 +27,16 @@ export class UsersService {
                     })
                     .returning();
 
-                const [newProfile] = await tx
+                await tx
                     .insert(profiles)
                     .values({
                         userId: newUser.id,
                         fullName: data.fullName,
-                    })
-                    .returning();
+                    });
 
                 return {
                     id: newUser.id,
                     email: newUser.email,
-                    fullName: newProfile.fullName,
                 };
             });
         } catch (error) {

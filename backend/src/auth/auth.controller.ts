@@ -1,7 +1,6 @@
 import { Body, Controller, Cookies, HttpCode, HttpStatus, Inject, Post, Res, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
-import { AuthResponseDto } from './dto/auth-response.dto.js';
 import { ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { LoginDto } from './dto/login.dto.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
@@ -10,6 +9,7 @@ import { Public } from './decorators/public.decorator.js';
 import type { Response } from 'express';
 import jwtConfig from './config/jwt.config.js';
 import type { ConfigType } from '@nestjs/config';
+import { MessageResponseDto } from '../common/dto/message-response.dto.js';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -30,64 +30,57 @@ export class AuthController {
 
     @Public()
     @Post('register')
-    @ApiCreatedResponse({ type: AuthResponseDto })
+    @ApiCreatedResponse({ type: MessageResponseDto })
     @ApiConflictResponse({ description: 'Email already in use' })
     async register(
         @Body() dto: RegisterDto,
         @Res({ passthrough: true }) res: Response,
-    ): Promise<AuthResponseDto> {
-        const { accessToken, refreshToken, user } = await this.authService.register(dto);
+    ): Promise<MessageResponseDto> {
+        const tokens = await this.authService.register(dto);
+        this.setAuthCookies(res, tokens);
 
-        this.setAuthCookies(res, { accessToken, refreshToken });
-
-        return { user };
+        return { message: 'Registered successfully' };
     }
 
     @Public()
     @Post('login')
     @HttpCode(HttpStatus.OK)
-    @ApiOkResponse({ type: AuthResponseDto })
+    @ApiOkResponse({ type: MessageResponseDto })
     async login(
         @Body() dto: LoginDto,
         @Res({ passthrough: true }) res: Response,
-    ): Promise<AuthResponseDto> {
-        const { accessToken, refreshToken, user } = await this.authService.login(dto);
+    ): Promise<MessageResponseDto> {
+        const tokens = await this.authService.login(dto);
 
-        this.setAuthCookies(res, { accessToken, refreshToken });
+        this.setAuthCookies(res, tokens);
 
-        return { user };
+        return { message: 'Logged in successfully' };
     }
 
     @Public()
     @Post('refresh')
     @HttpCode(HttpStatus.OK)
-    @ApiOkResponse({ type: AuthResponseDto })
+    @ApiOkResponse({ type: MessageResponseDto })
     async refresh(
         @Cookies('refresh_token') oldRefreshToken: string | undefined,
         @Res({ passthrough: true }) res: Response,
-    ): Promise<AuthResponseDto> {
+    ): Promise<MessageResponseDto> {
         if (!oldRefreshToken) {
             throw new UnauthorizedException('Missing refresh token');
         }
 
-        const { accessToken, refreshToken, user } = await this.authService.refreshTokens(oldRefreshToken);
+        const tokens = await this.authService.refreshTokens(oldRefreshToken);
 
-        this.setAuthCookies(res, { accessToken, refreshToken });
+        this.setAuthCookies(res, tokens);
 
-        return { user };
+        return { message: 'Tokens refreshed successfully' };
     }
 
     @Post('logout')
     @ApiCookieAuth('access_token')
     @HttpCode(HttpStatus.OK)
     @ApiOkResponse({
-        description: 'Logged out successfully',
-        schema: {
-            type: 'object',
-            properties: {
-                message: { type: 'string', example: 'Logged out successfully' },
-            }
-        }
+        type: MessageResponseDto,
     })
     @ApiUnauthorizedResponse({
         description: 'Missing or invalid access token'
@@ -95,7 +88,7 @@ export class AuthController {
     async logout(
         @CurrentUser() user: ActiveUser,
         @Res({ passthrough: true }) res: Response,
-    ) {
+    ): Promise<MessageResponseDto> {
         await this.authService.logout(user.userId);
 
         const { maxAge: _accessMaxAge, ...clearAccessOptions } = this.jwtConfiguration.accessCookieOptions;
