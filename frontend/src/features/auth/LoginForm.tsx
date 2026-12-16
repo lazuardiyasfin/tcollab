@@ -21,9 +21,7 @@ export function LoginForm() {
 
     const onSubmit: SubmitHandler<LoginCredentials> = (data) => {
         loginMutation.mutate(data, {
-            onSuccess: () => {
-                navigate('/dashboard');
-            },
+            onSuccess: () => navigate('/dashboard'),
         });
     };
 

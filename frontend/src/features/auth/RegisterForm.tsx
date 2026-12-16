@@ -30,9 +30,7 @@ export function RegisterForm() {
             password: data.password,
         },
             {
-                onSuccess: () => {
-                    navigate('/dashboard');
-                },
+                onSuccess: () => navigate('/dashboard'),
             });
     };
 
