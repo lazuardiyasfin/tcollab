@@ -193,4 +193,30 @@ describe('UsersService', () => {
       expect(mockDb.where).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('getProfile', () => {
+    it('returns user profile data if userId exists', async () => {
+      const userId = 1;
+
+      const row = {
+        id: userId,
+        email: 'john@example.com',
+        fullName: 'John Doe',
+      };
+
+      mockDb.where.mockReturnValue([row]);
+
+      const result = await service.getProfile(userId);
+
+      expect(result).toEqual(row);
+    });
+
+    it('throws not found error if userId does not exist', async () => {
+      const userId = 2;
+
+      mockDb.where.mockReturnValue([]);
+
+      await expect(service.getProfile(userId)).rejects.toThrow('User not found');
+    });
+  });
 });
