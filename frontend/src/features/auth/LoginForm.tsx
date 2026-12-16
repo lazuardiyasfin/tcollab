@@ -5,9 +5,8 @@ import {
     Card,
     CardContent,
 } from '@/components/ui/card';
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { FormInput } from "@/components/FormInput";
 
 export function LoginForm() {
     const navigate = useNavigate();
@@ -29,39 +28,21 @@ export function LoginForm() {
         <Card>
             <form onSubmit={handleSubmit(onSubmit)}>
                 <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="text"
-                            {...register('email', {
-                                required: 'Email is required',
-                            })}
-                            className="focus-visible:ring-blue-600"
-                        />
-                        {errors.email && (
-                            <p className="text-sm text-destructive">
-                                {errors.email.message}
-                            </p>
-                        )}
-                    </div>
+                    <FormInput
+                        id="email"
+                        label="Email"
+                        type="email"
+                        registration={register('email', { required: 'Email is required' })}
+                        error={errors.email}
+                    />
 
-                    <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            {...register('password', {
-                                required: 'Password is required',
-                            })}
-                            className="focus-visible:ring-blue-600"
-                        />
-                        {errors.password && (
-                            <p className="text-sm text-destructive">
-                                {errors.password.message}
-                            </p>
-                        )}
-                    </div>
+                    <FormInput
+                        id="password"
+                        label="Password"
+                        type="password"
+                        registration={register('password', { required: 'Password is required' })}
+                        error={errors.password}
+                    />
 
                     {loginMutation.isError && (
                         <p className="text-sm text-destructive">
