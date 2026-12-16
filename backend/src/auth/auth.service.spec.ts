@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service.js';
 import { UsersService } from '../users/users.service.js';
-import jwtConfig from './config/jwt.config.js';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import { UnauthorizedException } from '@nestjs/common/exceptions/index.js';
 import { createHash } from 'crypto';
+import { env } from '../config/env.js';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -15,13 +15,6 @@ describe('AuthService', () => {
     create: vi.fn(),
     findRawByEmail: vi.fn(),
     findRawById: vi.fn(),
-  };
-
-  const mockJwtConfiguration = {
-    secret: 'test-access-secret',
-    signOptions: { expiresIn: '15m' },
-    refreshSecret: 'test-refresh-secret',
-    refreshExpiresIn: '7d',
   };
 
   const mockJwtService = {
@@ -35,7 +28,6 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: UsersService, useValue: mockUsersService },
-        { provide: jwtConfig.KEY, useValue: mockJwtConfiguration },
         { provide: JwtService, useValue: mockJwtService },
       ],
     }).compile();
@@ -169,7 +161,7 @@ describe('AuthService', () => {
       expect(mockJwtService.verifyAsync).toHaveBeenCalledWith(
         refreshToken, 
         {
-          secret: mockJwtConfiguration.refreshSecret
+          secret: env.JWT_REFRESH_SECRET
         },
       );
       expect(mockUsersService.updateRefreshToken).toHaveBeenCalledWith(payload.userId, expect.any(String));
@@ -193,8 +185,8 @@ describe('AuthService', () => {
       const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
-        userId: 1,
-        email: "john@example.com"
+        sub: 1,
+        jti: 'some-jti',
       });
 
       mockUsersService.findRawById.mockResolvedValue(undefined);
@@ -206,8 +198,8 @@ describe('AuthService', () => {
       const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
-        userId: 1,
-        email: "john@example.com"
+        sub: 1,
+        jti: 'some-jti',
       });
 
       mockUsersService.findRawById.mockResolvedValue({
@@ -225,8 +217,8 @@ describe('AuthService', () => {
       const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
-        userId: 1,
-        email: "john@example.com"
+        sub: 1,
+        jti: "some-jti",
       });
 
       mockUsersService.findRawById.mockResolvedValue({

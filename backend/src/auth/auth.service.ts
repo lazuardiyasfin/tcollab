@@ -1,20 +1,17 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import bcrypt from 'bcryptjs';
-import jwtConfig from './config/jwt.config.js';
-import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { LoginDto } from './dto/login.dto.js';
 import type { AccessTokenPayload, RefreshTokenPayload } from './interfaces/jwt-payload.interface.js';
+import { env } from '../config/env.js';
 
 @Injectable()
 export class AuthService {
     constructor(
         private readonly usersService: UsersService,
-        @Inject(jwtConfig.KEY)
-        private readonly jwtConfiguration: ConfigType<typeof jwtConfig>,
         private readonly jwtService: JwtService,
     ) {}
 
@@ -24,8 +21,8 @@ export class AuthService {
             this.jwtService.signAsync<RefreshTokenPayload>(
                 { sub: userId, jti: randomUUID() },
                 {
-                    secret: this.jwtConfiguration.refreshSecret,
-                    expiresIn: this.jwtConfiguration.refreshExpiresIn,
+                    secret: env.JWT_REFRESH_SECRET,
+                    expiresIn: env.JWT_REFRESH_EXPIRES_IN,
                 },
             ),
         ]);
@@ -92,7 +89,7 @@ export class AuthService {
             payload = await this.jwtService.verifyAsync<RefreshTokenPayload>(
                 refreshToken,
                 {
-                    secret: this.jwtConfiguration.refreshSecret,
+                    secret: env.JWT_REFRESH_SECRET,
                 },
             );
         } catch {

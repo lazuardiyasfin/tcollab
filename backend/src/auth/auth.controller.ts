@@ -1,4 +1,4 @@
-import { Body, Controller, Cookies, HttpCode, HttpStatus, Inject, Post, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Cookies, HttpCode, HttpStatus, Post, Res, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
@@ -6,27 +6,53 @@ import { LoginDto } from './dto/login.dto.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import type { ActiveUser } from './interfaces/active-user.interface.js';
 import { Public } from './decorators/public.decorator.js';
-import type { Response } from 'express';
-import jwtConfig from './config/jwt.config.js';
-import type { ConfigType } from '@nestjs/config';
+import type { CookieOptions, Response } from 'express';
 import { MessageResponseDto } from '../common/dto/message-response.dto.js';
+import { env } from '../config/env.js';
+
+const isProd = env.NODE_ENV === 'production';
+
+const baseCookieOptions: CookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+};
+
+const clearAccessOptions: CookieOptions = {
+    ...baseCookieOptions,
+};
+
+const clearRefreshOptions: CookieOptions = {
+    ...baseCookieOptions,
+    path: '/api/auth',
+};
+
+const accessCookieOptions: CookieOptions = {
+    ...clearAccessOptions,
+    maxAge: env.JWT_ACCESS_COOKIE_MAX_AGE,
+};
+
+const refreshCookieOptions: CookieOptions = {
+    ...clearRefreshOptions,
+    maxAge: env.JWT_REFRESH_COOKIE_MAX_AGE,
+};
+
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
     constructor(
         private readonly authService: AuthService,
-        @Inject(jwtConfig.KEY)
-        private readonly jwtConfiguration: ConfigType<typeof jwtConfig>,
     ) { }
 
     private setAuthCookies(
-        res: Response, 
-        tokens: { accessToken: string; refreshToken: string }
+        res: Response,
+        tokens: { accessToken: string; refreshToken: string },
     ) {
-        res.cookie('access_token', tokens.accessToken, this.jwtConfiguration.accessCookieOptions);
-        res.cookie('refresh_token', tokens.refreshToken, this.jwtConfiguration.refreshCookieOptions);
+        res.cookie('access_token', tokens.accessToken, accessCookieOptions);
+        res.cookie('refresh_token', tokens.refreshToken, refreshCookieOptions);
     }
+
 
     @Public()
     @Post('register')
@@ -90,9 +116,6 @@ export class AuthController {
         @Res({ passthrough: true }) res: Response,
     ): Promise<MessageResponseDto> {
         await this.authService.logout(user.userId);
-
-        const { maxAge: _accessMaxAge, ...clearAccessOptions } = this.jwtConfiguration.accessCookieOptions;
-        const { maxAge: _refreshMaxAge, ...clearRefreshOptions } = this.jwtConfiguration.refreshCookieOptions;
 
         res.clearCookie('access_token', clearAccessOptions);
         res.clearCookie('refresh_token', clearRefreshOptions);

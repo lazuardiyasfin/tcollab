@@ -6,10 +6,7 @@ function authRequestInterceptor(config: InternalAxiosRequestConfig) {
         config.headers.Accept = 'application/json';
     }
 
-    const token = localStorage.getItem('accessToken');
-    if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
+    config.withCredentials = true;
 
     return config;
 }

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { UnauthorizedException } from '@nestjs/common';
-import jwtConfig from './config/jwt.config.js';
+import { env } from '../config/env.js';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -14,9 +14,19 @@ describe('AuthController', () => {
     logout: vi.fn(),
   };
 
-  const mockJwtConfiguration = {
-    accessCookieOptions: { httpOnly: true, secure: false, sameSite: 'lax' as const, maxAge: 900_000 },
-    refreshCookieOptions: { httpOnly: true, secure: false, sameSite: 'lax' as const, path: '/auth', maxAge: 604_800_000 },
+  const expectedAccessCookieOptions = {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax' as const,
+    maxAge: env.JWT_ACCESS_COOKIE_MAX_AGE,
+  };
+
+  const expectedRefreshCookieOptions = {
+    httpOnly: true,
+    secure: false,
+    sameSite: 'lax' as const,
+    path: '/api/auth',
+    maxAge: env.JWT_REFRESH_COOKIE_MAX_AGE,
   };
 
   const createMockResponse = () => {
@@ -34,10 +44,6 @@ describe('AuthController', () => {
         {
           provide: AuthService,
           useValue: mockAuthService,
-        },
-        {
-          provide: jwtConfig.KEY,
-          useValue: mockJwtConfiguration,
         },
       ],
     }).compile();
@@ -63,8 +69,8 @@ describe('AuthController', () => {
     const result = await controller.register(dto, res);
 
     expect(mockAuthService.register).toHaveBeenCalledWith(dto);
-    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
-    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, expectedAccessCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, expectedRefreshCookieOptions);
     expect(result).toEqual({ message: 'Registered successfully' });
   });
 
@@ -85,8 +91,8 @@ describe('AuthController', () => {
     const result = await controller.login(dto, res);
 
     expect(mockAuthService.login).toHaveBeenCalledWith(dto);
-    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
-    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, expectedAccessCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, expectedRefreshCookieOptions);
     expect(result).toEqual({ message: 'Logged in successfully' });
   });
 
@@ -103,8 +109,8 @@ describe('AuthController', () => {
     const result = await controller.refresh('old-refresh-token', res);
 
     expect(mockAuthService.refreshTokens).toHaveBeenCalledWith('old-refresh-token');
-    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
-    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, expectedAccessCookieOptions);
+    expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, expectedRefreshCookieOptions);
     expect(result).toEqual({ message: 'Tokens refreshed successfully' });
   });
 
@@ -124,19 +130,19 @@ describe('AuthController', () => {
     const result = await controller.logout(user, res);
 
     expect(mockAuthService.logout).toHaveBeenCalledWith(user.userId);
-    expect(res.clearCookie).toHaveBeenCalledWith('access_token', 
+    expect(res.clearCookie).toHaveBeenCalledWith('access_token',
       {
         httpOnly: true,
         secure: false,
         sameSite: 'lax',
       }
     );
-    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token', 
+    expect(res.clearCookie).toHaveBeenCalledWith('refresh_token',
       {
         httpOnly: true,
         secure: false,
         sameSite: 'lax',
-        path: '/auth',
+        path: '/api/auth',
       }
     );
     expect(result).toEqual({ message: 'Logged out successfully' });
