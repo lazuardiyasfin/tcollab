@@ -65,7 +65,7 @@ describe('AuthController', () => {
     expect(mockAuthService.register).toHaveBeenCalledWith(dto);
     expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
     expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
-    expect(result).toEqual({ user: authResult.user });
+    expect(result).toEqual({ message: 'Registered successfully' });
   });
 
   it('delegates login to AuthService', async () => {
@@ -87,7 +87,7 @@ describe('AuthController', () => {
     expect(mockAuthService.login).toHaveBeenCalledWith(dto);
     expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
     expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
-    expect(result).toEqual({ user: authResult.user });
+    expect(result).toEqual({ message: 'Logged in successfully' });
   });
 
   it('delegates refresh to AuthService', async () => {
@@ -105,7 +105,7 @@ describe('AuthController', () => {
     expect(mockAuthService.refreshTokens).toHaveBeenCalledWith('old-refresh-token');
     expect(res.cookie).toHaveBeenCalledWith('access_token', authResult.accessToken, mockJwtConfiguration.accessCookieOptions);
     expect(res.cookie).toHaveBeenCalledWith('refresh_token', authResult.refreshToken, mockJwtConfiguration.refreshCookieOptions);
-    expect(result).toEqual({ user: authResult.user });
+    expect(result).toEqual({ message: 'Tokens refreshed successfully' });
   });
 
   it('throws unauthorized error if refresh token is missing', async () => {

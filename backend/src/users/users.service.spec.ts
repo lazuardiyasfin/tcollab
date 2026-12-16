@@ -53,10 +53,6 @@ describe('UsersService', () => {
           id: 1,
           email: data.email,
           passwordHash: data.passwordHash,
-        }])
-        .mockResolvedValueOnce([{
-          userId: 1,
-          fullName: data.fullName,
         }]);
 
       const result = await service.create(data);
@@ -74,7 +70,6 @@ describe('UsersService', () => {
       expect(result).toEqual({
         id: 1,
         email: data.email,
-        fullName: data.fullName,
       });
     });
 
