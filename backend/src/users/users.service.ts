@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { users, profiles } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { UserResponseDto } from './dto/user-response.dto.js';
+import { hasPgErrorCode } from '../common/utils/pg-error.util.js';
 
 @Injectable()
 export class UsersService {
@@ -17,29 +18,37 @@ export class UsersService {
         passwordHash: string,
         fullName: string,
     }): Promise<UserResponseDto> {
-        return await this.db.transaction(async (tx) => {
-            const [newUser] = await tx
-                .insert(users)
-                .values({
-                    email: data.email,
-                    passwordHash: data.passwordHash,
-                })
-                .returning();
+        try {
+            return await this.db.transaction(async (tx) => {
+                const [newUser] = await tx
+                    .insert(users)
+                    .values({
+                        email: data.email,
+                        passwordHash: data.passwordHash,
+                    })
+                    .returning();
 
-            const [newProfile] = await tx
-                .insert(profiles)
-                .values({
-                    userId: newUser.id,
-                    fullName: data.fullName,
-                })
-                .returning();
+                const [newProfile] = await tx
+                    .insert(profiles)
+                    .values({
+                        userId: newUser.id,
+                        fullName: data.fullName,
+                    })
+                    .returning();
 
-            return {
-                id: newUser.id,
-                email: newUser.email,
-                fullName: newProfile.fullName,
-            };
-        });
+                return {
+                    id: newUser.id,
+                    email: newUser.email,
+                    fullName: newProfile.fullName,
+                };
+            });
+        } catch (error) {
+            if (hasPgErrorCode(error, '23505')) {
+                throw new ConflictException('Email is already registered');
+            }
+
+            throw error;
+        }
     }
 
     async findRawByEmail(email: string) {
