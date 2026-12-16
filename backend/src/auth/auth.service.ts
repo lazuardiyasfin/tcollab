@@ -8,7 +8,6 @@ import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { LoginDto } from './dto/login.dto.js';
 import type { AccessTokenPayload, RefreshTokenPayload } from './interfaces/jwt-payload.interface.js';
-import { UserResponseDto } from '../users/dto/user-response.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -55,7 +54,7 @@ export class AuthService {
 
     private buildAuthResponse(
         tokens: { access: string; refresh: string},
-        user: UserResponseDto,
+        user: { id: number; email: string; fullName: string },
     ) {
         return { 
             accessToken: tokens.access,
