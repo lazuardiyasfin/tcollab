@@ -1,30 +1,5 @@
 import { Link, Navigate, Route, Routes } from "react-router";
-import { LoginForm } from "./features/auth/LoginForm";
-import { RegisterForm } from "./features/auth/RegisterForm";
-
-function LoginPage() {
-  return (
-    <main>
-      <h1>Log In</h1>
-      <LoginForm />
-      <p>
-        Don&apos;t have an account? <Link to="/register">Register</Link>
-      </p>
-    </main>
-  )
-}
-
-function RegisterPage() {
-  return (
-    <main>
-      <h1>Create Account</h1>
-      <RegisterForm />
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
-      </p>
-    </main>
-  )
-}
+import { AuthPage } from "./features/auth/AuthPage";
 
 function DashboardPage() {
   const hasToken = Boolean(localStorage.getItem('accessToken'));
@@ -42,8 +17,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/login" element={<AuthPage />} />
       <Route path="/dashboard" element={<DashboardPage />} />
     </Routes>
   );
