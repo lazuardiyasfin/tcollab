@@ -140,9 +140,7 @@ describe('AuthService', () => {
 
   describe('refreshTokens', () => {
     it('returns a token pair and saves the refresh token when given valid refresh token', async () => {
-      const data = {
-        "refreshToken": "valid-refresh-token"
-      };
+      const refreshToken = 'valid-refresh-token';
 
       const payload = {
         userId: 1,
@@ -152,7 +150,7 @@ describe('AuthService', () => {
       mockJwtService.verifyAsync.mockResolvedValue(payload);
 
       const storedRefreshTokenHash = createHash('sha256')
-        .update(data.refreshToken)
+        .update(refreshToken)
         .digest('hex');
 
       mockUsersService.findRawById.mockResolvedValue({
@@ -166,10 +164,10 @@ describe('AuthService', () => {
       mockJwtService.signAsync.mockResolvedValueOnce('access-token');
       mockJwtService.signAsync.mockResolvedValueOnce('refresh-token');
 
-      const result = await service.refreshTokens(data);
+      const result = await service.refreshTokens(refreshToken);
 
       expect(mockJwtService.verifyAsync).toHaveBeenCalledWith(
-        data.refreshToken, 
+        refreshToken, 
         {
           secret: mockJwtConfiguration.refreshSecret
         },
@@ -184,19 +182,15 @@ describe('AuthService', () => {
     });
       
     it('throws unauthorized error when refresh token is invalid or expired', async () => {
-      const data = {
-        "refreshToken": "invalid-refresh-token"
-      };
+      const refreshToken = 'invalid-refresh-token';
 
       mockJwtService.verifyAsync.mockRejectedValue(new Error('Invalid token'));
 
-      await expect(service.refreshTokens(data)).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshTokens(refreshToken)).rejects.toThrow(UnauthorizedException);
     });
 
     it('throws unauthorized error when user is not found', async () => {
-      const data = {
-        "refreshToken": "valid-refresh-token"
-      };
+      const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
         userId: 1,
@@ -205,13 +199,11 @@ describe('AuthService', () => {
 
       mockUsersService.findRawById.mockResolvedValue(undefined);
 
-      await expect(service.refreshTokens(data)).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshTokens(refreshToken)).rejects.toThrow(UnauthorizedException);
     });
 
     it('throws unauthorized error when refresh token hash is missing', async () => {
-      const data = {
-        "refreshToken": "valid-refresh-token"
-      };
+      const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
         userId: 1,
@@ -226,13 +218,11 @@ describe('AuthService', () => {
         refreshTokenHash: null,
       });
 
-      await expect(service.refreshTokens(data)).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshTokens(refreshToken)).rejects.toThrow(UnauthorizedException);
     });
 
     it('throws unauthorized error when refresh token hash does not match', async () => {
-      const data = {
-        "refreshToken": "valid-refresh-token"
-      };
+      const refreshToken = 'valid-refresh-token';
 
       mockJwtService.verifyAsync.mockResolvedValue({
         userId: 1,
@@ -247,7 +237,7 @@ describe('AuthService', () => {
         refreshTokenHash: "different-hash",
       });
 
-      await expect(service.refreshTokens(data)).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshTokens(refreshToken)).rejects.toThrow(UnauthorizedException);
     });
   })
 
