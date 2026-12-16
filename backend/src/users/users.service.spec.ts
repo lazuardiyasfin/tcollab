@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service.js';
 import { getDrizzleToken } from '@nestjs/drizzle';
+import { ConflictException } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { DatabaseError } from 'pg';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -27,7 +30,7 @@ describe('UsersService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
-        { 
+        {
           provide: getDrizzleToken(),
           useValue: mockDb,
         }
@@ -73,6 +76,37 @@ describe('UsersService', () => {
         email: data.email,
         fullName: data.fullName,
       });
+    });
+
+    it('throws ConflictException when email already exists (pg code 23505)', async () => {
+      const data = {
+        email: 'john@example.com',
+        passwordHash: 'hashedpassword',
+        fullName: 'John Doe',
+      };
+
+      const pgError = new DatabaseError('duplicate key value', 0, 'error');
+      pgError.code = '23505';
+      const drizzleError = new DrizzleQueryError('insert into users ...', [], pgError);
+
+      mockDb.returning.mockRejectedValueOnce(drizzleError);
+
+      await expect(service.create(data)).rejects.toThrow(
+        new ConflictException('Email is already registered'),
+      );
+    });
+
+    it('rethrows unexpected errors that are not unique violations', async () => {
+      const data = {
+        email: 'john@example.com',
+        passwordHash: 'hashedpassword',
+        fullName: 'John Doe',
+      };
+
+      const unexpectedError = new Error('Database connection lost');
+      mockDb.returning.mockRejectedValueOnce(unexpectedError);
+
+      await expect(service.create(data)).rejects.toThrow('Database connection lost');
     });
   });
 
