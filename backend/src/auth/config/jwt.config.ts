@@ -26,7 +26,7 @@ export default registerAs('jwt', () => {
 
     refreshCookieOptions: {
       ...baseCookieOptions,
-      path: '/auth',
+      path: '/api/auth',
       maxAge: Number(process.env.JWT_REFRESH_COOKIE_MAX_AGE) || 7 * 24 * 60 * 60 * 1000,
     } satisfies CookieOptions,
   };
