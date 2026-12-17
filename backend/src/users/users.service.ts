@@ -4,6 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { users, profiles } from '../db/schema.js';
 import { eq, getColumns } from 'drizzle-orm';
 import { hasPgErrorCode } from '../common/utils/pg-error.util.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 @Injectable()
 export class UsersService {
@@ -112,5 +113,25 @@ export class UsersService {
         }
 
         return row;
+    }
+
+    async updateProfile(userId: number, data: UpdateProfileDto) {
+        const hasChanges = Object.values(data).some(value => value !== undefined);
+
+        if (!hasChanges) {
+            return this.getProfile(userId);
+        }
+
+        const [updated] = await this.db
+            .update(profiles)
+            .set(data)
+            .where(eq(profiles.userId, userId))
+            .returning({ userId: profiles.userId });
+
+        if (!updated) {
+            throw new NotFoundException(`User not found`);
+        }
+
+        return this.getProfile(userId);
     }
 }
