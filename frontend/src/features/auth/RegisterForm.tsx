@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import { useRegister, type RegisterCredentials } from "../../lib/auth";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import {
@@ -8,12 +7,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/FormInput";
 
+interface RegisterFormProps {
+    onSuccess?: () => void;
+}
+
 interface RegisterFormValues extends RegisterCredentials {
     confirmPassword: string;
 }
 
-export function RegisterForm() {
-    const navigate = useNavigate();
+export function RegisterForm({ onSuccess }: Readonly<RegisterFormProps>) {
     const registerMutation = useRegister();
 
     const {
@@ -29,7 +31,7 @@ export function RegisterForm() {
             password: data.password,
         },
             {
-                onSuccess: () => navigate('/dashboard'),
+                onSuccess: () => onSuccess?.(),
             });
     };
 

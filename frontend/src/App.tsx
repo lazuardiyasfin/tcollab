@@ -1,24 +1,33 @@
-import { Link, Navigate, Route, Routes } from "react-router";
-import { AuthPage } from "./features/auth/AuthPage";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AuthPage } from "./pages/AuthPage";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ProtectedRoute } from "./lib/auth";
+import { DashboardPage } from "./pages/DashboardPage";
 
-function DashboardPage() {
-  const hasToken = Boolean(localStorage.getItem('accessToken'));
-
-  return (
-    <main>
-      <h1>Dashboard</h1>
-      <p>Access token in localStorage: {hasToken ? 'Found' : 'Missing'}</p>
-      <Link to="/login">Back to login</Link>
-    </main>
-  )
-}
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/login" element={<AuthPage />} />
-      <Route path="/dashboard" element={<DashboardPage />} />
-    </Routes>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

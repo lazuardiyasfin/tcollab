@@ -1,11 +1,33 @@
-import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { LoginForm } from "./LoginForm";
-import { RegisterForm } from "./RegisterForm";
+import { LoginForm } from "../features/auth/LoginForm";
+import { RegisterForm } from "../features/auth/RegisterForm";
 import coverImg from "@/assets/authpage-cover.webp"
+import { Navigate, useLocation, useNavigate } from "react-router";
+import { useUser } from "@/lib/auth";
 
 export function AuthPage() {
-    const [tab, setTab] = useState<'login' | 'register'>('login');
+    const { data: user, isLoading } = useUser();
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const tab = location.pathname === '/register' ? 'register' : 'login';
+    const from = (location.state as { from?: string })?.from || '/dashboard';
+
+    if (isLoading) {
+        return null;
+    }
+
+    if (user) {
+        return <Navigate to={from} replace />;
+    }
+
+    const handleTabChange = (value: 'register' | 'login') => {
+        void navigate(`/${value}`, { state: location.state, replace: true });
+    };
+
+    const handleSuccess = () => {
+        void navigate(from, { replace: true });
+    }
 
     return (
         <main className="flex flex-col min-h-svh lg:grid lg:grid-cols-2 lg:h-svh">
@@ -60,7 +82,7 @@ export function AuthPage() {
 
                     <Tabs
                         value={tab}
-                        onValueChange={(value) => setTab(value as 'register' | 'login')}
+                        onValueChange={(value) => handleTabChange(value as 'register' | 'login')}
                         className="w-full max-w-md my-4 mx-auto"
                     >
                         <TabsList className="w-full">
@@ -69,11 +91,11 @@ export function AuthPage() {
                         </TabsList>
 
                         <TabsContent value="login">
-                            <LoginForm />
+                            <LoginForm onSuccess={handleSuccess} />
                         </TabsContent>
 
                         <TabsContent value="register">
-                            <RegisterForm />
+                            <RegisterForm onSuccess={handleSuccess} />
                         </TabsContent>
                     </Tabs>
                 </div>

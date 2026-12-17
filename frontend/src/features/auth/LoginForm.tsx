@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import { useLogin, type LoginCredentials } from "../../lib/auth";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import {
@@ -8,8 +7,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/FormInput";
 
-export function LoginForm() {
-    const navigate = useNavigate();
+interface LoginFormProps {
+    onSuccess?: () => void;
+}
+
+export function LoginForm({ onSuccess }: Readonly<LoginFormProps>) {
     const loginMutation = useLogin();
 
     const {
@@ -20,7 +22,7 @@ export function LoginForm() {
 
     const onSubmit: SubmitHandler<LoginCredentials> = (data) => {
         loginMutation.mutate(data, {
-            onSuccess: () => navigate('/dashboard'),
+            onSuccess: () => onSuccess?.(),
         });
     };
 
