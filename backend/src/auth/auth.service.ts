@@ -1,23 +1,17 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import bcrypt from 'bcryptjs';
-import jwtConfig from './config/jwt.config.js';
-import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { LoginDto } from './dto/login.dto.js';
-import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import type { AccessTokenPayload, RefreshTokenPayload } from './interfaces/jwt-payload.interface.js';
-import { AuthResponseDto } from './dto/auth-response.dto.js';
-import { UserResponseDto } from '../users/dto/user-response.dto.js';
+import { env } from '../config/env.js';
 
 @Injectable()
 export class AuthService {
     constructor(
         private readonly usersService: UsersService,
-        @Inject(jwtConfig.KEY)
-        private readonly jwtConfiguration: ConfigType<typeof jwtConfig>,
         private readonly jwtService: JwtService,
     ) {}
 
@@ -27,13 +21,13 @@ export class AuthService {
             this.jwtService.signAsync<RefreshTokenPayload>(
                 { sub: userId, jti: randomUUID() },
                 {
-                    secret: this.jwtConfiguration.refreshSecret,
-                    expiresIn: this.jwtConfiguration.refreshExpiresIn,
+                    secret: env.JWT_REFRESH_SECRET,
+                    expiresIn: env.JWT_REFRESH_EXPIRES_IN,
                 },
             ),
         ]);
 
-        return { access, refresh };        
+        return { access, refresh };
     }
 
     private hashToken(token: string): string {
@@ -55,37 +49,25 @@ export class AuthService {
         await this.usersService.updateRefreshToken(userId, refreshTokenHash);
     }
 
-    private buildAuthResponse(
-        tokens: { access: string; refresh: string},
-        user: UserResponseDto,
-    ): AuthResponseDto {
-        return { 
-            accessToken: tokens.access,
-            refreshToken: tokens.refresh,
-            user: {
-                id: user.id,
-                email: user.email,
-                fullName: user.fullName,
-            },
-        };
-    }
-
-    async register(data: RegisterDto): Promise<AuthResponseDto> {
+    async register(data: RegisterDto) {
         const passwordHash = await bcrypt.hash(data.password, 10);
 
         const user = await this.usersService.create({
             email: data.email,
             passwordHash,
             fullName: data.fullName,
-        }); 
+        });
 
         const tokens = await this.generateTokens(user.id, user.email);
         await this.updateRefreshToken(user.id, tokens.refresh);
 
-        return this.buildAuthResponse(tokens, user);
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
-    async login(data: LoginDto): Promise<AuthResponseDto> {
+    async login(data: LoginDto) {
         const rawUser = await this.usersService.findRawByEmail(data.email);
 
         if (!rawUser || !(await bcrypt.compare(data.password, rawUser.passwordHash))) {
@@ -94,17 +76,20 @@ export class AuthService {
 
         const tokens = await this.generateTokens(rawUser.id, rawUser.email);
         await this.updateRefreshToken(rawUser.id, tokens.refresh);
-        
-        return this.buildAuthResponse(tokens, rawUser);
+
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
-    async refreshTokens(data: RefreshTokenDto): Promise<AuthResponseDto> {
+    async refreshTokens(refreshToken: string) {
         let payload: RefreshTokenPayload;
         try {
             payload = await this.jwtService.verifyAsync<RefreshTokenPayload>(
-                data.refreshToken,
+                refreshToken,
                 {
-                    secret: this.jwtConfiguration.refreshSecret,
+                    secret: env.JWT_REFRESH_SECRET,
                 },
             );
         } catch {
@@ -116,7 +101,7 @@ export class AuthService {
             throw new UnauthorizedException('Access denied');
         }
 
-        if (!this.verifyTokenHash(data.refreshToken, rawUser.refreshTokenHash)) {
+        if (!this.verifyTokenHash(refreshToken, rawUser.refreshTokenHash)) {
             await this.usersService.updateRefreshToken(rawUser.id, null);
             throw new UnauthorizedException('Invalid refresh token');
         }
@@ -124,10 +109,13 @@ export class AuthService {
         const tokens = await this.generateTokens(rawUser.id, rawUser.email);
         await this.updateRefreshToken(rawUser.id, tokens.refresh);
 
-        return this.buildAuthResponse(tokens, rawUser);
+        return {
+            accessToken: tokens.access,
+            refreshToken: tokens.refresh,
+        };
     }
 
-    async logout(userId: number): Promise<void> {
+    async logout(userId: number) {
         await this.usersService.updateRefreshToken(userId, null);
     }
 }

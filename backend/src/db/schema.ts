@@ -24,7 +24,7 @@ export const profiles = pgTable('profiles', {
   bio: text('bio'),
   phoneNumber: varchar('phone_number', { length: 25 }),
   skills: text('skills').array().default([]).notNull(),
-  socialLinks: jsonb('social_links').default({}).notNull(),
+  socialLinks: jsonb('social_links').$type<Record<string, string>>().default({}).notNull(),
   isOpenToTeam: boolean('is_open_to_team').default(false).notNull(),
   ...timestamps,
 });

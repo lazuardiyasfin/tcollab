@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 import type { Request } from "express";
 import { IS_PUBLIC_KEY } from "./decorators/public.decorator.js";
 import type { AccessTokenPayload } from "./interfaces/jwt-payload.interface.js";
-import type { ActiveUser } from "./interfaces/active-user.interface.js";
+import { ActiveUser } from "./interfaces/active-user.interface.js";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -22,8 +22,8 @@ export class JwtAuthGuard implements CanActivate {
             return true;
         }
 
-        const request = ctx.switchToHttp().getRequest();
-        const token = this.extractTokenFromHeader(request);
+        const request = ctx.switchToHttp().getRequest<Request & { user?: ActiveUser }>();
+        const token = request.cookies?.access_token as string | undefined;
         if (!token) {
             throw new UnauthorizedException('Missing access token');
         }
@@ -31,20 +31,14 @@ export class JwtAuthGuard implements CanActivate {
         try {
             const payload = await this.jwtService.verifyAsync<AccessTokenPayload>(token);
             
-            const activeUser: ActiveUser = {
+            request.user = {
                 userId: payload.sub,
                 email: payload.email,
-            }
-            request['user'] = activeUser;
+            };
         } catch {
             throw new UnauthorizedException('Invalid or expired access token');
         }
 
         return true;
-    }
-
-    private extractTokenFromHeader(request: Request): string | undefined {
-        const [type, token] = request.headers.authorization?.split(' ') ?? [];
-        return type === 'Bearer' ? token : undefined;
     }
 }

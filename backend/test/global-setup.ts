@@ -12,6 +12,7 @@ export async function setup() {
     process.env.JWT_ACCESS_EXPIRES_IN ??= '15m';
     process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-key';
     process.env.JWT_REFRESH_EXPIRES_IN ??= '7d';
+    process.env.ALLOWED_ORIGIN ??= 'http://localhost:5173';
 
     const pool = new Pool({ connectionString: connectionUri });
 

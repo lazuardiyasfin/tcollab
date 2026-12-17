@@ -6,6 +6,18 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { profiles, users } from '../src/db/schema.js';
 
+function extractCookieValue(setCookieHeader: string[] | string | undefined, name: string): string | undefined {
+  let cookies: string[] = [];
+
+  if (Array.isArray(setCookieHeader)) {
+    cookies = setCookieHeader;
+  } else if (setCookieHeader) {
+    cookies = [setCookieHeader];
+  }
+  const target = cookies.find((c) => c.startsWith(`${name}=`));
+  return target?.split(';')[0]?.split('=')[1];
+}
+
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   let db: NodePgDatabase;
@@ -34,8 +46,9 @@ describe('Auth (e2e)', () => {
           password: 'StrongP@ss123',
         });
       expect(response.status).toBe(201);
-      expect(response.body).toHaveProperty('accessToken');
-      expect(response.body).toHaveProperty('refreshToken');
+      const setCookie = response.headers['set-cookie'];
+      expect(extractCookieValue(setCookie, 'access_token')).toBeTruthy();
+      expect(extractCookieValue(setCookie, 'refresh_token')).toBeTruthy();
     });
 
     it('returns 400 when email or password is invalid', async () => {
@@ -86,8 +99,10 @@ describe('Auth (e2e)', () => {
           password: 'StrongP@ss123',
         });
       expect(response.status).toBe(200);
-      expect(response.body).toHaveProperty('accessToken');
-      expect(response.body).toHaveProperty('refreshToken');
+
+      const setCookie = response.headers['set-cookie'];
+      expect(extractCookieValue(setCookie, 'access_token')).toBeTruthy();
+      expect(extractCookieValue(setCookie, 'refresh_token')).toBeTruthy();
     });
 
     it('returns 400 when email or password is invalid', async () => {
@@ -121,7 +136,9 @@ describe('Auth (e2e)', () => {
 
   describe('POST /api/auth/refresh', () => {
     it('refreshes the access token with a valid refresh token and returns 200 with new token pair', async () => {
-      await request(app.getHttpServer())
+      const agent = request.agent(app.getHttpServer());
+
+      await agent
         .post('/api/auth/register')
         .send({
           email: 'john@example.com',
@@ -129,75 +146,75 @@ describe('Auth (e2e)', () => {
           password: 'StrongP@ss123',
         });
 
-      const loginResponse = await request(app.getHttpServer())
+      const loginResponse = await agent
         .post('/api/auth/login')
         .send({
           email: 'john@example.com',
           password: 'StrongP@ss123',
         });
 
-      const response = await request(app.getHttpServer())
-        .post('/api/auth/refresh')
-        .send({
-          refreshToken: loginResponse.body.refreshToken,
-        });
+      const oldRefreshToken = extractCookieValue(loginResponse.headers['set-cookie'], 'refresh_token');
+
+      const response = await agent.post('/api/auth/refresh');
 
       expect(response.status).toBe(200);
-      expect(response.body).toHaveProperty('accessToken');
-      expect(response.body).toHaveProperty('refreshToken');
 
-      expect(response.body.refreshToken).not.toBe(loginResponse.body.refreshToken);
+      const newRefreshToken = extractCookieValue(response.headers['set-cookie'], 'refresh_token');
+      expect(newRefreshToken).toBeTruthy();
+      expect(newRefreshToken).not.toBe(oldRefreshToken);
     });
 
-    it('returns 400 when refresh token is missing', async () => {
+    it('returns 401 when refresh token is missing', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/auth/refresh')
         .send({});
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(401);
     });
 
     it('returns 401 when refresh token is invalid or expired', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/auth/refresh')
-        .send({
-          refreshToken: 'invalid-token',
-        });
+        .set('Cookie', ['refresh_token=invalid-refresh-token']);
       expect(response.status).toBe(401);
     });
   });
 
   describe('POST /api/auth/logout', () => {
     it('revokes refresh token so it cannot be reused and returns 200', async () => {
-      await request(app.getHttpServer())
+      const agent = request.agent(app.getHttpServer());
+
+      await agent
         .post('/api/auth/register')
         .send({
           email: 'john@example.com',
           fullName: 'John Doe',
           password: 'StrongP@ss123',
         });
-      const loginResponse = await request(app.getHttpServer())
+      const loginResponse = await agent
         .post('/api/auth/login')
         .send({
           email: 'john@example.com',
           password: 'StrongP@ss123',
         });
-      const response = await request(app.getHttpServer())
-        .post('/api/auth/logout')
-        .set('Authorization', `Bearer ${loginResponse.body.accessToken}`)
+
+      const oldRefreshToken = extractCookieValue(loginResponse.headers['set-cookie'], 'refresh_token');
+
+      const response = await agent.post('/api/auth/logout');
+      expect(response.status).toBe(200);
+
+      expect(extractCookieValue(response.headers['set-cookie'], 'refresh_token')).toBe('');
+      expect(extractCookieValue(response.headers['set-cookie'], 'access_token')).toBe('');
 
       // revoked refresh token should not be usable anymore
       await request(app.getHttpServer())
         .post('/api/auth/refresh')
-        .send({ refreshToken: loginResponse.body.refreshToken })
+        .set('Cookie', [`refresh_token=${oldRefreshToken}`])
         .expect(401);
-
-      expect(response.status).toBe(200);
     });
 
     it('returns 401 when unauthenticated', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/auth/logout')
-        .send({});
       expect(response.status).toBe(401);
     });
   });
