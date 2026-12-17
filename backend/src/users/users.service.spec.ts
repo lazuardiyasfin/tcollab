@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service.js';
 import { getDrizzleToken } from '@nestjs/drizzle';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 
@@ -212,6 +212,68 @@ describe('UsersService', () => {
       mockDb.where.mockReturnValue([]);
 
       await expect(service.getProfile(userId)).rejects.toThrow('User not found');
+    });
+  });
+
+  describe('updateProfile', () => {
+    const updateData = {
+      fullName: 'John Doe Updated',
+      bio: 'Updated bio',
+      phoneNumber: '+1 987-654-3210',
+      skills: ['JavaScript', 'TypeScript'],
+      socialLinks: {
+        github: 'https://github.com/johndoe',
+        linkedin: 'https://linkedin.com/in/johndoe',
+      },
+      isOpenToTeam: true,
+    }
+
+    const mockProfile = {
+      id: 1,
+      email: 'john@example.com',
+      profilePicturePath: null,
+      ...updateData,
+    }
+
+    it('updates the user profile data', async () => {
+      const userId = 1;
+      mockDb.where.mockReturnValueOnce(mockDb);
+      mockDb.returning.mockReturnValueOnce([{ userId }]);
+
+      const getProfileSpy = vi
+        .spyOn(service, 'getProfile')
+        .mockResolvedValueOnce(mockProfile);
+
+      const result = await service.updateProfile(userId, updateData);
+
+      expect(mockDb.update).toHaveBeenCalledTimes(1);
+      expect(mockDb.set).toHaveBeenCalledWith(updateData);
+      expect(getProfileSpy).toHaveBeenCalledWith(userId);
+      expect(result).toEqual(mockProfile);
+    });
+
+    it('returns the existing profile if no changes are provided', async () => {
+      const userId = 1;
+      const getProfileSpy = vi
+        .spyOn(service, 'getProfile')
+        .mockResolvedValueOnce(mockProfile);
+
+      const result = await service.updateProfile(userId, {});
+
+      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(getProfileSpy).toHaveBeenCalledWith(userId);
+      expect(result).toEqual(mockProfile);
+    });
+
+    it('throws not found error if userId does not exist', async () => {
+      const userId = 2;
+      mockDb.where.mockReturnValueOnce(mockDb);
+      mockDb.returning.mockReturnValueOnce([]);
+
+      const getProfileSpy = vi.spyOn(service, 'getProfile');
+
+      await expect(service.updateProfile(userId, updateData)).rejects.toThrow(NotFoundException);
+      expect(getProfileSpy).not.toHaveBeenCalled();
     });
   });
 });
