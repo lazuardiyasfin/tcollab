@@ -27,7 +27,7 @@ describe('Users (e2e)', () => {
     describe('GET /api/users/me', () => {
         it('returns the profile of the authenticated user', async () => {
             const agent = request.agent(app.getHttpServer());
-            
+
             await agent
                 .post('/api/auth/register')
                 .send({
@@ -56,6 +56,102 @@ describe('Users (e2e)', () => {
         it('returns 401 when unauthenticated', async () => {
             const response = await request(app.getHttpServer())
                 .get('/api/users/me');
+
+            expect(response.status).toBe(401);
+        });
+    });
+
+    describe('PATCH /api/users/me', () => {
+        it('updates the profile of the authenticated user', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const payload = {
+                fullName: 'John Doe Updated',
+                bio: 'Updated bio',
+                phoneNumber: '+1 987-654-3210',
+                skills: ['JavaScript', 'TypeScript'],
+                socialLinks: {
+                    github: 'https://github.com/johndoe',
+                    linkedin: 'https://linkedin.com/in/johndoe'
+                },
+                isOpenToTeam: true,
+            };
+
+            const response = await agent
+                .patch('/api/users/me')
+                .send(payload);
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual({
+                id: expect.any(Number),
+                email: 'john@example.com',
+                profilePicturePath: null,
+                ...payload,
+            });
+        });
+
+        it('clears nullable fields when empty strings are provided', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const response = await agent
+                .patch('/api/users/me')
+                .send({
+                    bio: '',
+                    phoneNumber: '',
+                });
+
+            expect(response.status).toBe(200);
+            expect(response.body.bio).toBeNull();
+            expect(response.body.phoneNumber).toBeNull();
+        });
+
+        it('return 400 when socialLinks contains invalid URLS', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const response = await agent
+                .patch('/api/users/me')
+                .send({
+                    socialLinks: {
+                        website: 'javascript:alert(1)',
+                    },
+                });
+
+            expect(response.status).toBe(400);
+        });
+
+        it('returns 401 when unauthenticated', async () => {
+            const response = await request(app.getHttpServer())
+                .patch('/api/users/me')
+                .send({
+                    fullName: 'John Doe Updated',
+                });
 
             expect(response.status).toBe(401);
         });
