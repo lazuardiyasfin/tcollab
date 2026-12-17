@@ -7,6 +7,7 @@ describe('UsersController', () => {
 
   const mockUsersService = {
     getProfile: vi.fn(),
+    updateProfile: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -53,5 +54,32 @@ describe('UsersController', () => {
       socialLinks: { linkedin: 'https://linkedin.com/in/johndoe' },
       isOpenToTeam: true,
     });
+  });
+
+  it('delegates updateMe to UsersService', async () => {
+    const user = { userId: 1, email: 'john@example.com' };
+    const dto = {
+      fullName: 'John Doe Updated',
+      bio: 'Updated bio',
+      isOpenToTeam: true,
+    };
+    const updatedProfile = {
+      id: 1,
+      email: 'john@example.com',
+      fullName: 'John Doe Updated',
+      profilePicturePath: '/profile-picture.jpg',
+      bio: 'Updated bio',
+      phoneNumber: '+1 123-456-7890',
+      skills: ['JavaScript', 'TypeScript'],
+      socialLinks: { linkedin: 'https://linkedin.com/in/johndoe' },
+      isOpenToTeam: true,
+    };
+
+    mockUsersService.updateProfile.mockResolvedValue(updatedProfile);
+
+    const result = await controller.updateMe(user, dto);
+
+    expect(mockUsersService.updateProfile).toHaveBeenCalledWith(1, dto);
+    expect(result).toEqual(updatedProfile);
   });
 });
