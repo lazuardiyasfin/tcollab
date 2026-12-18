@@ -16,6 +16,13 @@ export function DashboardPage() {
     return (
         <div>
             <h1>Welcome, {user?.fullName}</h1>
+            
+            <Button
+                onClick={() => navigate('/profile')}
+                variant="outline"
+            >
+                Edit Profile
+            </Button>
             <Button
                 onClick={handleLogout}
                 disabled={logout.isPending}
