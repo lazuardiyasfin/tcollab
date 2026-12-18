@@ -35,6 +35,7 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
         handleSubmit,
         watch,
         setValue,
+        reset,
         formState: { errors, isDirty },
     } = useForm<EditProfileFormValues>({
         defaultValues: {
@@ -53,7 +54,7 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
     const handleAddSkill = () => {
         const trimmed = skillInput.trim();
         if (!trimmed || skills?.includes(trimmed) || skills.length >= 20) return;
-        setValue('skills', [...(skills || []), trimmed]);
+        setValue('skills', [...(skills || []), trimmed], { shouldDirty: true });
         setSkillInput('');
     };
 
@@ -83,6 +84,7 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
             },
             {
                 onSuccess: () => {
+                    reset(data);
                     setSuccessMessage('Profile updated successfully!');
                 },
             }
@@ -198,7 +200,9 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
 
             {updateProfileMutation.isError && (
                 <p className="text-sm text-destructive">
-                    Failed to update profile. Please check your inputs and try again.
+                    {updateProfileMutation.error instanceof Error
+                        ? updateProfileMutation.error.message
+                        : 'An error occurred while updating your profile.'}
                 </p>
             )}
             {successMessage && <p className="text-sm text-green-600">{successMessage}</p>}
