@@ -372,4 +372,67 @@ describe('UsersService', () => {
       expect(mockStorageService.deleteFile).toHaveBeenCalledWith(newPath);
     });
   });
+
+  describe('deleteProfilePicture', () => {
+    const mockProfile = {
+      id: 1,
+      email: 'john@example.com',
+      fullName: 'John Doe',
+      profilePicturePath: 'path/to/avatar.png',
+      bio: 'Software developer with 5 years of experience',
+      phoneNumber: '+1 123-456-7890',
+      skills: ['JavaScript', 'TypeScript'],
+      socialLinks: { linkedin: 'https://linkedin.com/in/johndoe' },
+      isOpenToTeam: true,
+    };
+
+    it('deletes the user profile picture', async () => {
+      const userId = 1;
+
+      mockDb.where.mockReturnValueOnce([{ profilePicturePath: mockProfile.profilePicturePath }]);
+
+      mockDb.where.mockReturnValueOnce(mockDb);
+      mockDb.returning.mockReturnValueOnce([{ userId }]);
+
+      const getProfileSpy = vi
+        .spyOn(service, 'getProfile')
+        .mockResolvedValueOnce({ ...mockProfile, profilePicturePath: null });
+
+      const result = await service.deleteProfilePicture(userId);
+
+      expect(mockStorageService.deleteFile).toHaveBeenCalledWith(mockProfile.profilePicturePath);
+      expect(mockDb.update).toHaveBeenCalledTimes(1);
+      expect(mockDb.set).toHaveBeenCalledWith({ profilePicturePath: null });
+      expect(getProfileSpy).toHaveBeenCalledWith(userId);
+      expect(result).toEqual({ ...mockProfile, profilePicturePath: null });
+    });
+
+    it('throws not found error if userId does not exist', async () => {
+      const userId = 2;
+
+      mockDb.where.mockReturnValueOnce([]);
+
+      await expect(service.deleteProfilePicture(userId)).rejects.toThrow(NotFoundException);
+      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(mockStorageService.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the user has no profile picture', async () => {
+      const userId = 1;
+      const profileWithoutPicture = { ...mockProfile, profilePicturePath: null };
+
+      mockDb.where.mockReturnValueOnce([{ profilePicturePath: null }]);
+
+      const getProfileSpy = vi
+        .spyOn(service, 'getProfile')
+        .mockResolvedValueOnce(profileWithoutPicture);
+
+      const result = await service.deleteProfilePicture(userId);
+
+      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(mockStorageService.deleteFile).not.toHaveBeenCalled();
+      expect(getProfileSpy).toHaveBeenCalledWith(userId);
+      expect(result).toEqual(profileWithoutPicture);
+    });
+  });
 });

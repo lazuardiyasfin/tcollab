@@ -9,6 +9,7 @@ describe('UsersController', () => {
     getProfile: vi.fn(),
     updateProfile: vi.fn(),
     updateProfilePicture: vi.fn(),
+    deleteProfilePicture: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -111,4 +112,26 @@ describe('UsersController', () => {
     expect(mockUsersService.updateProfilePicture).toHaveBeenCalledWith(1, file.buffer);
     expect(result).toEqual(updatedProfile);
   });
+
+  it('delegates deleteAvatar to UsersService', async () => {
+    const user = { userId: 1, email: 'john@example.com' };
+    const updatedProfile = {
+      id: 1,
+      email: 'john@example.com',
+      fullName: 'John Doe',
+      profilePicturePath: null,
+      bio: 'Software developer with 5 years of experience',
+      phoneNumber: '+1 123-456-7890',
+      skills: ['JavaScript', 'TypeScript'],
+      socialLinks: { linkedin: 'https://linkedin.com/in/johndoe' },
+      isOpenToTeam: true,
+    };
+
+    mockUsersService.deleteProfilePicture.mockResolvedValue(updatedProfile);
+
+    const result = await controller.deleteAvatar(user);
+
+    expect(mockUsersService.deleteProfilePicture).toHaveBeenCalledWith(1);
+    expect(result).toEqual(updatedProfile);
+  }); 
 });
