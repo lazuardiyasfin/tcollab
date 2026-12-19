@@ -7,6 +7,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';;
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { DrizzleExceptionFilter } from './common/filters/drizzle-exceptions.filter.js';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { env } from './config/env.js';
 
 @Module({
@@ -17,6 +18,14 @@ import { env } from './config/env.js';
     }),
     AuthModule,
     UsersModule,
+    ServeStaticModule.forRoot({
+      rootPath: env.UPLOAD_DIR,
+      serveRoot: '/uploads/avatars',
+      serveStaticOptions: {
+        index: false,
+        fallthrough: false,
+      },
+    }),
   ],
   controllers: [AppController],
   providers: [
@@ -27,4 +36,4 @@ import { env } from './config/env.js';
     }
   ],
 })
-export class AppModule {}
+export class AppModule { }

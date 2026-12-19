@@ -5,12 +5,14 @@ import { users, profiles } from '../db/schema.js';
 import { eq, getColumns } from 'drizzle-orm';
 import { hasPgErrorCode } from '../common/utils/pg-error.util.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { StorageService } from '../storage/storage.service.js';
 
 @Injectable()
 export class UsersService {
     constructor(
         @InjectDrizzle()
         private readonly db: NodePgDatabase,
+        private readonly storageService: StorageService,
     ) { }
 
     async create(data: {
@@ -130,6 +132,40 @@ export class UsersService {
 
         if (!updated) {
             throw new NotFoundException(`User not found`);
+        }
+
+        return this.getProfile(userId);
+    }
+
+    async updateProfilePicture(userId: number, avatarBuffer: Buffer) {
+        const [existing] = await this.db
+            .select({ profilePicturePath: profiles.profilePicturePath })
+            .from(profiles)
+            .where(eq(profiles.userId, userId));
+
+        if (!existing) {
+            throw new NotFoundException(`User not found`);
+        }
+
+        const newPath = await this.storageService.saveFile(avatarBuffer, 'avatars');
+
+        try {
+            const [updated] = await this.db
+                .update(profiles)
+                .set({ profilePicturePath: newPath })
+                .where(eq(profiles.userId, userId))
+                .returning({ userId: profiles.userId });
+
+            if (!updated) {
+                throw new NotFoundException(`User not found`);
+            }
+        } catch (error) {
+            await this.storageService.deleteFile(newPath);
+            throw error;
+        }
+
+        if (existing.profilePicturePath && existing.profilePicturePath !== newPath) {
+            await this.storageService.deleteFile(existing.profilePicturePath);
         }
 
         return this.getProfile(userId);
