@@ -170,4 +170,26 @@ export class UsersService {
 
         return this.getProfile(userId);
     }
+
+    async deleteProfilePicture(userId: number) {
+        const [existing] = await this.db
+            .select({ profilePicturePath: profiles.profilePicturePath })
+            .from(profiles)
+            .where(eq(profiles.userId, userId));
+
+        if (!existing) {
+            throw new NotFoundException(`User not found`);
+        }
+
+        if (existing.profilePicturePath) {
+            await this.db
+                .update(profiles)
+                .set({ profilePicturePath: null })
+                .where(eq(profiles.userId, userId));
+
+            await this.storageService.deleteFile(existing.profilePicturePath);
+        }
+
+        return this.getProfile(userId);
+    }
 }

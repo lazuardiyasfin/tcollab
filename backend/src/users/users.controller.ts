@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, ParseFilePipeBuilder, Patch, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpStatus, ParseFilePipeBuilder, Patch, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { ApiBadRequestResponse, ApiBody, ApiConsumes, ApiCookieAuth, ApiOkResponse, ApiPayloadTooLargeResponse, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { UserResponseDto } from './dto/user-response.dto.js';
@@ -73,5 +73,13 @@ export class UsersController {
         ) file: Express.Multer.File,
     ): Promise<UserResponseDto> {
         return await this.usersService.updateProfilePicture(user.userId, file.buffer);
+    }
+
+    @Delete('me/avatar')
+    @ApiCookieAuth('access_token')
+    @ApiOkResponse({ type: UserResponseDto })
+    @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+    async deleteAvatar(@CurrentUser() user: ActiveUser): Promise<UserResponseDto> {
+        return await this.usersService.deleteProfilePicture(user.userId);
     }
 }
