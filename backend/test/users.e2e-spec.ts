@@ -5,6 +5,7 @@ import { App } from "supertest/types.js";
 import { createTestApp } from "./setup.js";
 import { getDrizzleToken } from "@nestjs/drizzle";
 import { profiles, users } from "../src/db/schema.js";
+import sharp from "sharp";
 
 describe('Users (e2e)', () => {
     let app: INestApplication<App>;
@@ -16,7 +17,7 @@ describe('Users (e2e)', () => {
     });
 
     afterAll(async () => {
-        await app.close();
+        await app?.close();
     });
 
     beforeEach(async () => {
@@ -152,6 +153,76 @@ describe('Users (e2e)', () => {
                 .send({
                     fullName: 'John Doe Updated',
                 });
+
+            expect(response.status).toBe(401);
+        });
+    });
+
+    describe('PATCH /api/users/me/avatar', () => {
+        let pngBuffer: Buffer;
+
+        beforeAll(async () => {
+            pngBuffer = await sharp({
+                create: {
+                    width: 100,
+                    height: 100,
+                    channels: 4,
+                    background: { r: 255, g: 0, b: 0, alpha: 1 },
+                },
+            })
+                .png()
+                .toBuffer();
+        });
+
+        it('uploads an avatar for the authenticated user', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const response = await agent
+                .patch('/api/users/me/avatar')
+                .attach('file', pngBuffer, {
+                    filename: 'avatar.png',
+                    contentType: 'image/png',
+                });
+
+            expect(response.status).toBe(200);
+            expect(response.body.profilePicturePath).toMatch(/avatars\/[a-f0-9\\-]+\.webp$/);
+        });
+
+        it('returns 422 when the uploaded file is not an image', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const response = await agent
+                .patch('/api/users/me/avatar')
+                .attach('file', Buffer.from('fake text content'), {
+                    filename: 'avatar.txt',
+                    contentType: 'text/plain',
+                });
+
+            expect(response.status).toBe(422);
+        });
+
+        it('returns 401 when unauthenticated', async () => {
+            const response = await request(app.getHttpServer())
+                .patch('/api/users/me/avatar')
+                .attach('file', Buffer.from('fake image content'), 'avatar.png');
 
             expect(response.status).toBe(401);
         });
