@@ -227,4 +227,76 @@ describe('Users (e2e)', () => {
             expect(response.status).toBe(401);
         });
     });
+
+    describe('DELETE /api/users/me/avatar', () => {
+        let pngBuffer: Buffer;
+
+        beforeAll(async () => {
+            pngBuffer = await sharp({
+                create: {
+                    width: 100,
+                    height: 100,
+                    channels: 4,
+                    background: { r: 255, g: 0, b: 0, alpha: 1 },
+                },
+            })
+                .png()
+                .toBuffer();
+        });
+
+        it('deletes the avatar of the authenticated user', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const uploadResponse = await agent
+                .patch('/api/users/me/avatar')
+                .attach('file', pngBuffer, 'avatar.png')
+                .expect(200);
+
+            expect(uploadResponse.body.profilePicturePath).toBeTruthy();
+
+            const deleteResponse = await agent
+                .delete('/api/users/me/avatar');
+
+            expect(deleteResponse.status).toBe(200);
+            expect(deleteResponse.body.profilePicturePath).toBeNull();
+
+            const getProfileResponse = await agent.get(`/uploads/${uploadResponse.body.profilePicturePath}`);
+            expect(getProfileResponse.status).toBe(404);
+        });
+
+        it('does nothing if the user does not have an avatar', async () => {
+            const agent = request.agent(app.getHttpServer());
+
+            await agent
+                .post('/api/auth/register')
+                .send({
+                    email: 'john@example.com',
+                    password: 'StrongP@ss123',
+                    fullName: 'Test User'
+                })
+                .expect(201);
+
+            const deleteResponse = await agent
+                .delete('/api/users/me/avatar');
+
+            expect(deleteResponse.status).toBe(200);
+            expect(deleteResponse.body.profilePicturePath).toBeNull();
+        });
+
+        it('returns 401 when unauthenticated', async () => {
+            const response = await request(app.getHttpServer())
+                .delete('/api/users/me/avatar');
+
+            expect(response.status).toBe(401);
+        });
+    });
 });
