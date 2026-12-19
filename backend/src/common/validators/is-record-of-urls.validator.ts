@@ -16,21 +16,16 @@ export function isRecordOfUrls(validationOptions?: ValidationOptions) {
                         return false;
                     }
 
-                    const entries = Object.entries(value as Record<string, unknown>);
-                    if (entries.length > 10) {
+                    const urls = Object.values(value as Record<string, unknown>);
+                    if (urls.length > 10) {
                         return false;
                     }
 
-                    return entries.every(([key, url]) => {
-                        if (typeof key !== "string" || typeof url !== "string") {
-                            return false;
-                        }
-                        if (typeof url !== "string") {
-                            return false;
-                        }
-
-                        return isURL(url, { protocols: ["http", "https"], require_protocol: true });
-                    });
+                    return urls.every(
+                        (url) =>
+                            typeof url === 'string' &&
+                            isURL(url, { protocols: ['http', 'https'], require_protocol: true }),
+                    );
                 },
             },
         });
