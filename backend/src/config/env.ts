@@ -24,6 +24,7 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: expiresInSchema.default('7d'),
   JWT_ACCESS_COOKIE_MAX_AGE: z.coerce.number().default(15 * 60 * 1000),
   JWT_REFRESH_COOKIE_MAX_AGE: z.coerce.number().default(7 * 24 * 60 * 60 * 1000),
+  UPLOAD_DIR: z.string().default('./uploads'),
 });
 
 export const env = envSchema.parse(process.env);

@@ -1,6 +1,9 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql'
 import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 
 export async function setup() {
@@ -13,6 +16,9 @@ export async function setup() {
     process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-key';
     process.env.JWT_REFRESH_EXPIRES_IN ??= '7d';
     process.env.ALLOWED_ORIGIN ??= 'http://localhost:5173';
+
+    const uploadDir = await mkdtemp(join(tmpdir(), 'uploads-test-'));
+    process.env.UPLOAD_DIR = uploadDir;
 
     const pool = new Pool({ connectionString: connectionUri });
 
@@ -28,5 +34,6 @@ export async function setup() {
 
     return async () => {
         await container.stop();
+        await rm(uploadDir, { recursive: true, force: true });
     }
 }
