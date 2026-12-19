@@ -32,14 +32,19 @@ const getNumberEnvVar = (key: string, defaultValue?: number): number => {
   return parsed;
 };
 
+const apiBaseUrl = getEnvVar('VITE_API_BASE_URL');
+
 export const config = {
   app: {
     name: getEnvVar('VITE_APP_NAME', 'React App'),
     version: getEnvVar('VITE_APP_VERSION', '0.0.0'),
   },
   api: {
-    baseUrl: getEnvVar('VITE_API_BASE_URL'),
+    baseUrl: apiBaseUrl,
     timeout: getNumberEnvVar('VITE_API_TIMEOUT', 30000),
+  },
+  uploads: {
+    baseUrl: `${apiBaseUrl.replace(/\/api\/?$/, '')}/uploads`,
   },
   features: {
     analytics: getBooleanEnvVar('VITE_ENABLE_ANALYTICS'),

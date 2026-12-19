@@ -1,7 +1,7 @@
 import type { User } from "@/lib/auth";
 import { useUpdateProfile } from "./update-profile";
-import { Controller, useForm } from "react-hook-form";
-import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { FormInput } from "@/components/FormInput";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useDeleteAvatar, useUpdateAvatar } from "./update-avatar";
 
 interface EditProfileFormProps {
     readonly user: User;
@@ -27,13 +29,20 @@ interface EditProfileFormValues {
 export function EditProfileForm({ user }: EditProfileFormProps) {
     const [skillInput, setSkillInput] = useState('');
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [photoError, setPhotoError] = useState<string | null>(null);
+
     const updateProfileMutation = useUpdateProfile();
+    const updateAvatarMutation = useUpdateAvatar();
+    const deleteAvatarMutation = useDeleteAvatar();
+
+    const isAvatarPending = updateAvatarMutation.isPending || deleteAvatarMutation.isPending;
 
     const {
         register,
         control,
         handleSubmit,
-        watch,
         setValue,
         reset,
         formState: { errors, isDirty },
@@ -49,7 +58,43 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
         },
     });
 
-    const skills = watch('skills') ?? [];
+    const skills = useWatch({
+        control,
+        name: 'skills',
+    }) ?? [];
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            setPhotoError('Please select a valid image file.');
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            setPhotoError('File size exceeds 2MB limit.');
+            return;
+        }
+
+        setPhotoError(null);
+        updateAvatarMutation.mutate(file, {
+            onError: (error) => {
+                setPhotoError(error instanceof Error 
+                    ? error.message 
+                    : 'An error occurred while uploading the avatar.');
+            },
+        });
+    };
+
+    const handleRemovePhoto = () => {
+        setPhotoError(null);
+        deleteAvatarMutation.mutate(undefined, {
+            onError: (error) => {
+                setPhotoError(error instanceof Error ? error.message : 'An error occurred while removing the avatar.');
+            },
+        });
+    };
 
     const handleAddSkill = () => {
         const trimmed = skillInput.trim();
@@ -91,6 +136,13 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
         );
     }
 
+    const hasAvatar = Boolean(user.profilePicturePath);
+    const getButtonLabel = () => {
+        if (updateAvatarMutation.isPending) return 'Uploading...';
+        if (hasAvatar) return 'Change Photo';
+        return 'Upload Photo';
+    }
+
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-2xl">
             <div className="flex items-center justify-between rounded-lg border p-4">
@@ -114,6 +166,53 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
                         />
                     )}
                 />
+            </div>
+
+            <div className="space-y-2">
+                <Label>Profile Picture</Label>
+                <div className="flex items-center gap-4">
+                    <UserAvatar
+                        name={user.fullName}
+                        profilePicturePath={user.profilePicturePath}
+                        className="h-20 w-20 shrink-0"
+                        fallbackClassName="text-xl font-medium"
+                    />
+                    <div className="space-y-1.5">
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleFileChange}
+                            className="hidden"
+                        />
+                        <div className="flex items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="hover:cursor-pointer"
+                                disabled={isAvatarPending}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                {getButtonLabel()}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="hover:cursor-pointer text-destructive"
+                                disabled={isAvatarPending || !hasAvatar}
+                                onClick={handleRemovePhoto}
+                            >
+                                {deleteAvatarMutation.isPending ? 'Removing...' : 'Remove Photo'}
+                            </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            JPG, PNG or WebP. Max size 2MB.
+                        </p>
+                        {photoError && <p className="text-sm text-destructive">{photoError}</p>}
+                    </div>
+                </div>
             </div>
 
             <FormInput
@@ -207,8 +306,8 @@ export function EditProfileForm({ user }: EditProfileFormProps) {
             )}
             {successMessage && <p className="text-sm text-green-600">{successMessage}</p>}
 
-            <Button 
-                type="submit" 
+            <Button
+                type="submit"
                 disabled={!isDirty || updateProfileMutation.isPending}
                 className="w-full bg-blue-600"
             >
