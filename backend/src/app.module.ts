@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module.js';
 import { DrizzleExceptionFilter } from './common/filters/drizzle-exceptions.filter.js';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { env } from './config/env.js';
+import { resolve } from 'node:path';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { env } from './config/env.js';
     AuthModule,
     UsersModule,
     ServeStaticModule.forRoot({
-      rootPath: env.UPLOAD_DIR,
+      rootPath: resolve(env.UPLOAD_DIR, 'avatars'),
       serveRoot: '/uploads/avatars',
       serveStaticOptions: {
         index: false,
